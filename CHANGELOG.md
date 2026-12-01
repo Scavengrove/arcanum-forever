@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6 — November 30, 2026
+
+- Fix a Lua error when hovering over vending buttons or the trade status.
+
 ## 1.1.5 — November 26, 2026
 
 - Drive-by Intellect can refresh the same rank. The stronger-buff filter skips only higher ranks.

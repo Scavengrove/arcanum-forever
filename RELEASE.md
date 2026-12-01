@@ -1,3 +1,15 @@
+# Release 1.1.6
+
+- Submitted to CurseForge as file 9940911 on November 30, 2026. Release
+  targets Forever 1.60.1 and publishes automatically after approval. Verified
+  the saved player-facing changelog.
+- Fixes the vending button and trade status tooltip error reported in GitHub
+  issue #2.
+- Player install: `dist/Arcanum-Forever-1.1.6.zip`.
+- SHA-256: 831b89f09cbb49262a963dae671435f55508a99b8ba7fca99202959aae7ac343.
+- The archive contains 33 verified files. All 775 behavioral checks and 12
+  keybindings passed, plus multi-client supply and Mana Gem prompt scenarios.
+
 # Release 1.1.5
 
 - Submitted to CurseForge as file 9829436 on November 26, 2026. Release

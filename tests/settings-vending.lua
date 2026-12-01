@@ -98,6 +98,30 @@ resetTrade()
 check(addon.trade.targets.food == 20 and addon.trade.targets.water == 40, "trade uses recipient class preset")
 check(addon.tradeUI.parent == UIParent and addon.tradeUI.strata == "FULLSCREEN_DIALOG", "vending panel is independent of the trade window hierarchy and above normal windows")
 check(addon.tradeUI.template == "BasicFrameTemplateWithInset", "vending uses Blizzard's native framed panel")
+do
+    local tooltip = GameTooltip
+    local lines, shown
+    GameTooltip = {
+        SetOwner = function() lines = {} end,
+        SetText = function(_, _, _, _, _, alpha)
+            assert(alpha == nil or type(alpha) == "number", "SetText expects a numeric alpha before wrap")
+        end,
+        AddLine = function(_, text, _, _, _, wrap) lines[#lines + 1] = {text, wrap} end,
+        Show = function() shown = true end,
+        Hide = function() shown = false end,
+    }
+    for kind, control in pairs(addon.tradeUI.buttons) do
+        control.scripts.OnEnter()
+        check(shown and lines[1][2] == true and lines[2][1] == addon:TradeControlReason(kind),
+            "vending tooltip wraps the " .. kind .. " hint and shows the disabled reason")
+        control.scripts.OnLeave()
+        check(not shown, "vending tooltip hides when leaving the " .. kind .. " button")
+    end
+    addon.tradeUI.statusHover.scripts.OnEnter()
+    check(shown and lines[1][2] == true and lines[2][1]:find("Usable bags:", 1, true)
+        and lines[3][1]:find("Keep for yourself:", 1, true), "vending status tooltip wraps and shows supply details")
+    GameTooltip = tooltip
+end
 TradeFrame:Hide(); TradeFrame.hooks.OnHide()
 check(not addon.tradeUI:IsShown(), "independent vending panel hides with the trade window")
 addon:UpdateTradeUI()
