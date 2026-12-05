@@ -10,6 +10,7 @@ addon.procTypes = {
     {key="arcane", label="Arcane Blast", id=400573, nameID=400574, callout="SPELL DAMAGE BOOST", sound="pulse", duration=18, max=4, threshold=4, harmful=true, quiet=true},
     {key="winter", label="Winter's Chill", id=12579, callout="CONE OF COLD BONUS", sound="frost", duration=15, max=5, threshold=5, target=true, quiet=true},
     {key="ignite", label="Ignite", id=12654, icon="Interface\\Icons\\Spell_Fire_Incinerate", callout="YOUR TARGET IS BURNING", sound="fire", duration=4, target=true, quiet=true},
+    {key="icebarrier", label="Ice Barrier", id=11426, ranks={11426,13031,13032,13033}, callout="MISSING IN COMBAT", sound="frost", duration=60, missing=true, inCombat=true},
 }
 
 addon.procSounds = {
@@ -21,6 +22,31 @@ addon.procSounds = {
 
 local function clock() return GetTime and GetTime() or 0 end
 local function secret(value) return issecretvalue and issecretvalue(value) end
+local function KnowsAnySpell(ids)
+    for _, spellID in ipairs(ids) do
+        if (C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(spellID))
+            or (IsSpellKnown and IsSpellKnown(spellID))
+            or (IsPlayerSpell and IsPlayerSpell(spellID)) then
+            return true
+        end
+    end
+    return false
+end
+
+function addon:ProcSpellEvent(event, unit, spellID)
+    if event ~= "UNIT_SPELLCAST_SUCCEEDED" or unit ~= "player" then return end
+    local id = self:Readable(spellID)
+    if not id then return end
+    local def = self:ProcDefinition("icebarrier")
+    if not def or not def.ranks then return end
+    for _, rankID in ipairs(def.ranks) do
+        if id == rankID then
+            self.iceBarrierUntil = clock() + (def.duration or 60)
+            self:UpdateProcDisplay(false)
+            return
+        end
+    end
+end
 
 function addon:ProcDefinition(key)
     for _, def in ipairs(self.procTypes) do if def.key == key then return def end end
@@ -58,9 +84,12 @@ function addon:FindProcAura(def)
         end
     end
     if api and api.GetUnitAuraBySpellID then
-        local ok, aura = pcall(api.GetUnitAuraBySpellID, unit, def.id)
+        local ids = def.ranks or {def.id}
+        for _, spellID in ipairs(ids) do
+        local ok, aura = pcall(api.GetUnitAuraBySpellID, unit, spellID)
         if ok then local found = accept(aura); if found then return found, "active" end
         else unknown = true end
+        end
     end
     if api and api.GetAuraDataBySpellName and name then
         local ok, aura = pcall(api.GetAuraDataBySpellName, unit, name, filter)
@@ -86,7 +115,13 @@ function addon:FindProcAura(def)
         elseif aura == nil then break
         else
             local id, auraName = self:Readable(aura.spellId), self:Readable(aura.name)
-            if id == def.id or (name and auraName == name) then
+            local matched = id == def.id or (name and auraName == name)
+if not matched and def.ranks and id then
+for _, spellID in ipairs(def.ranks) do
+if id == spellID then matched = true; break end
+end
+end
+if matched then
                 local found = accept(aura); if found then return found, "active" end
             elseif id == nil and auraName == nil then unknown = true end
         end
@@ -201,10 +236,40 @@ function addon:UpdateProcDisplay(allowSound)
             if aura and now >= aura.expirationTime then self.procTest.auras[def.key] = nil; aura = nil end
         else aura, state = self:FindProcAura(def) end
         self.procStates[def.key] = state
-        local enabled = cfg.enabled and opt.enabled and (def.key ~= "ignite" or self.db.showIgnite)
+        local enabled = cfg.enabled and opt and opt.enabled and (def.key ~= "ignite" or self.db.showIgnite)
         if self.procTest then enabled = true end
         local previous = self.procPrevious[def.key]
-        if aura then
+        if def.missing then
+if not self.procTest then
+if aura then
+local expiry = self:Readable(aura.expirationTime)
+self.iceBarrierUntil = (type(expiry) == "number" and expiry > 0) and expiry or (now + (def.duration or 60))
+elseif state == "absent" then
+self.iceBarrierUntil = 0
+end
+end
+local inCombat = (UnitAffectingCombat and UnitAffectingCombat("player")) or InCombatLockdown()
+local knows = not def.ranks or KnowsAnySpell(def.ranks)
+local missingInCombat = not aura and (state == "absent" or (state == "unavailable" and now >= (self.iceBarrierUntil or 0)))
+local shouldShow = enabled and knows and (not def.inCombat or inCombat) and missingInCombat
+if self.procTest then shouldShow = enabled and not aura end
+if shouldShow then
+if allowSound and previous and not previous.ready and not self.procTest then self:PlayProcSound(def.key) end
+if not previous or not previous.ready then card.pulseUntil = now + 0.65 end
+self.procPrevious[def.key] = {ready=true}
+visible[#visible+1] = card
+card.name:SetText(self:SpellInfo(def.id) or def.label)
+card.count:SetText("")
+card.readyGlow:Hide()
+card.callout:SetText(def.callout)
+card.timer:SetText(inCombat and "In combat" or "Test")
+local pulse = card.pulseUntil and now < card.pulseUntil
+card.glow:SetAlpha(pulse and 1 or 0.75)
+card:SetAlpha(pulse and 1 or 0.95)
+else
+self.procPrevious[def.key] = {ready=false}
+end
+        elseif aura then
             local stacks = self:Readable(aura.applications)
             local count = type(stacks) == "number" and stacks or nil
             local ready = not def.threshold or (count ~= nil and count >= def.threshold)
@@ -298,6 +363,7 @@ function addon:TestProc(key, operation)
     self.procTest.ends = now+30
     self:ConfigureNativeProcSounds()
     local function fill(def, count)
+        if def.missing then return end
         self.procTest.auras[def.key] = {applications=count or 1,expirationTime=now+def.duration,sourceUnit="player"}
     end
     if key == "all" then
@@ -312,7 +378,7 @@ function addon:TestProc(key, operation)
             else self.procTest.auras[key] = nil end
         else
             fill(def,def.max and math.min(def.max, (aura and aura.applications or 0)+1) or 1)
-            if not def.threshold or self.procTest.auras[key].applications >= def.threshold then self:PlayProcSound(key,false) end
+            if not def.threshold or (self.procTest.auras[key] and self.procTest.auras[key].applications >= def.threshold) then self:PlayProcSound(key,false) end
         end
     end
     self:ConfigureNativeProcSounds()
