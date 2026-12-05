@@ -32,6 +32,7 @@ addon.defaults = {
             arcane={enabled=true,sound=false,tone="pulse"},
             winter={enabled=true,sound=false,tone="frost"},
             ignite={enabled=true,sound=false,tone="fire"},
+                icebarrier={enabled=true,sound=false,tone="frost"},
         },
     },
     showBuffTimers = true,
