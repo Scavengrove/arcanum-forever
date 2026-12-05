@@ -123,7 +123,8 @@ events:SetScript("OnEvent", function(_, event, unit, powerType, third, fourth)
     elseif event:find("^UNIT_SPELLCAST_") then
         addon:DriveBySpellEvent(event, unit, powerType, third, fourth)
         addon:SpeechEvent(event, unit, powerType, third, fourth)
-    elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" or event == "MERCHANT_CLOSED" then
+       addon:ProcSpellEvent(event, unit, third)
+        elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" or event == "MERCHANT_CLOSED" then
         addon:RestockEvent(event)
     elseif event == "PLAYER_TARGET_CHANGED" or ((event == "UNIT_AURA" or event == "UNIT_HEALTH" or event == "UNIT_FLAGS") and unit == "target") then
         addon:UpdateProcDisplay(event == "UNIT_AURA")
