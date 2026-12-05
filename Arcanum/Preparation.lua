@@ -650,7 +650,11 @@ function addon:RefreshPrepareButton(actions)
     if profile.group then
         self.prepareMessage=string.format("Preparing for %d players: %d food, %d water.\nStill needed: %d food, %d water.\n",profile.players,profile.food,profile.water,profile.missing.food,profile.missing.water)..self.prepareMessage
     end
-    self.prepareButton:SetText(step and ("Prepare: " .. kind) or ready and "Prepared!" or "Prepare: unavailable")
+    local buttonText = step and ("Prepare: " .. kind) or ready and "Prepared!" or "Prepare: unavailable"
+    self.prepareButton:SetText(buttonText)
+    if not InCombatLockdown() then
+        self.prepareButton:SetShown(self.db.preparation.showPrepare and buttonText ~= "Prepared!")
+    end
     for _, button in ipairs({self.prepareButton, self.keyButtons.Prepare}) do
         button:SetAttribute("type1", step and (step.exactRank and "spell" or "macro") or "")
         button:SetAttribute("spell1", step and step.exactRank and step.id or nil)
@@ -659,7 +663,7 @@ function addon:RefreshPrepareButton(actions)
 end
 
 function addon:LayoutPreparationButtons(grouped)
-    local showPrepare = self.db.preparation.showPrepare
+    local showPrepare = self.db.preparation.showPrepare and self.prepareButton:GetText() ~= "Prepared!"
     local showBoth = showPrepare and grouped
     local y = -(self.db.radius + 30)
     self.prepareButton:ClearAllPoints()
