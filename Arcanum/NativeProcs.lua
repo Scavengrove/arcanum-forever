@@ -6,7 +6,7 @@ local _, addon = ...
 function addon:CreateNativeProc(def)
     -- Spell-ID filtering of restricted harmful auras on an assistable unit is
     -- not permitted. Self-debuffs use the generic native group below instead.
-    if def.harmful then return end
+    if def.target or def.harmful or def.missing then return end
     if not CustomAuraContainerSharedMixin and C_AddOns and C_AddOns.LoadAddOn then
         pcall(C_AddOns.LoadAddOn, "Blizzard_AuraContainer")
     end
