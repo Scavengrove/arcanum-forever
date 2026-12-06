@@ -184,12 +184,18 @@ function addon:RefreshActions()
         end
         self:BindLastSelection(category.id, last)
         toggle.directAction = category.direct and list[1] or nil
-        if category.direct then
-            toggle:SetAttribute("type1", toggle.directAction and "item" or "")
-            toggle:SetAttribute("item1", toggle.directAction and "item:" .. toggle.directAction.id or nil)
-            toggle:SetAttribute("unit1", "player")
+      if category.direct then
+            local action = toggle.directAction
+            toggle:SetAttribute("type1", action and action.kind or "")
+            toggle:SetAttribute("spell1", action and action.kind == "spell" and action.id or nil)
+            toggle:SetAttribute("item1", action and action.kind == "item" and ("item:" .. action.id) or nil)
+            toggle:SetAttribute("unit1", action and action.self and "player" or nil)
+            if action and action.icon then toggle.icon:SetTexture(action.icon) end
+            if toggle.badge then
+                toggle.badge:SetText(action and self.db.showBadges and (action.kind == "item" and "Use" or (action.conjure and "+" or "")) or "")
+            end
         end
-        local enabled = #list > 0 and self.db.categoryEnabled[category.id] ~= false
+        local enabled = category.circle and #list > 0 and self.db.categoryEnabled[category.id] ~= false
         toggle:SetShown(enabled)
         toggle:SetAttribute("hover-enabled", self.db.hover)
         toggle:SetAttribute("close-delay", self.db.closeDelay)
@@ -204,10 +210,21 @@ function addon:RefreshActions()
         end
         if enabled then visible[#visible + 1] = toggle end
     end
+  local fixedPositions = {
+        water = {-22, 52},
+        food = {22, 52},
+        teleports = {58, 22},
+        portals = {58, -22},
+    }
     for index, toggle in ipairs(visible) do
+        local pos = fixedPositions[toggle.categoryID]
         local angle = math.rad(90 - self.db.rotation - (index - 1) * 360 / #visible)
         toggle:ClearAllPoints()
-        toggle:SetPoint("CENTER", self.frame, "CENTER", math.cos(angle) * self.db.radius, math.sin(angle) * self.db.radius)
+        if pos then
+            toggle:SetPoint("CENTER", self.frame, "CENTER", pos[1], pos[2])
+        else
+            toggle:SetPoint("CENTER", self.frame, "CENTER", math.cos(angle) * self.db.radius, math.sin(angle) * self.db.radius)
+        end
         local menu = self.menus[toggle.categoryID]
         menu:ClearAllPoints()
         local direction = self.db.flyoutDirection
@@ -215,7 +232,7 @@ function addon:RefreshActions()
             menu:SetPoint("BOTTOM", toggle, "TOP", 0, 6)
         elseif direction == "down" then
             menu:SetPoint("TOP", toggle, "BOTTOM", 0, -6)
-        elseif direction == "left" or (direction == "auto" and math.cos(angle) < -0.1) then
+        elseif direction == "left" or (not pos and direction == "auto" and math.cos(angle) < -0.1) then
             menu:SetPoint("RIGHT", toggle, "LEFT", -6, 0)
         else
             menu:SetPoint("LEFT", toggle, "RIGHT", 6, 0)
@@ -255,6 +272,15 @@ function addon:UpdateActionDisplays()
         if toggle.directCooldown then
             toggle.directCooldown:SetHideCountdownNumbers(not self.db.showCooldownNumbers)
             self:DisplayCooldown(toggle.directCooldown, toggle.directAction, self.db.showCooldowns)
+        end
+        if toggle.count then
+            local action = toggle.directAction
+            if action and action.countItem and self.db.showCounts then
+                local query = C_Item and C_Item.GetItemCount or GetItemCount
+                if query then toggle.count:SetFormattedText("%d", query(action.countItem, false, false)) end
+            else
+                toggle.count:SetText("")
+            end
         end
     end
     for _, menu in pairs(self.menus) do
