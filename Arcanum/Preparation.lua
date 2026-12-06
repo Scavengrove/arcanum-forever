@@ -550,7 +550,7 @@ function addon:RefreshPrepareButton(actions)
                 step,kind=profile.nextSupply[wanted],wanted=="water" and "Water" or "Food"
                 if step then break end
             elseif not profile.missing and stock[wanted] < profile[wanted] then
-                for _, action in ipairs(actions.refreshments) do
+                for _, action in ipairs(actions[wanted] or actions.refreshments or {}) do
                     local supply = action.kind == "spell" and action.conjure and self.supplyItems[action.countItem]
                     if supply and supply.kind == wanted then step, kind = action, wanted == "water" and "Water" or "Food"; break end
                 end
@@ -583,7 +583,7 @@ end
 function addon:LayoutPreparationButtons(grouped)
     local showPrepare = self.db.preparation.showPrepare and self.prepareButton:GetText() ~= "Prepared!"
     local showBoth = showPrepare and grouped
-    local y = -(self.db.radius + 30)
+    local y = -56
     self.prepareButton:ClearAllPoints()
     self.prepareButton:SetPoint("TOP", self.frame, "CENTER", showBoth and -61 or 0, y)
     self.prepareButton:SetShown(showPrepare)
@@ -601,10 +601,12 @@ end
 
 function addon:EatDrinkAction(actions)
     local food, water
-    for _, action in ipairs(actions.refreshments) do
+  for _, list in ipairs({actions.food, actions.water, actions.refreshments}) do
+        for _, action in ipairs(list or {}) do
         local supply = action.kind == "item" and self.supplyItems[action.id]
         if supply and supply.kind == "food" then food = action.id end
         if supply and supply.kind == "water" then water = action.id end
+    end
     end
     local lines = {}
     if food then lines[#lines + 1] = "/use [nocombat] item:" .. food end
