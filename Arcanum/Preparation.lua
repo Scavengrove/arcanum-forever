@@ -159,13 +159,7 @@ function addon:EditablePreparationProfile()
     return self.db.preparation.profiles.solo
 end
 
-function addon:PruneDistribution()
-    local cutoff = self:EpochTime() - self.db.preparation.historyMinutes * 60
-    for key, entry in pairs(self.distribution) do
-        if type(entry) ~= "table" or type(entry.time) ~= "number" or entry.time <= cutoff
-            or type(entry.food) ~= "number" or type(entry.water) ~= "number" then self.distribution[key] = nil end
-    end
-end
+function addon:PruneDistribution() self.distribution = {} end
 
 function addon:EstimateSupplies()
     self:PruneDistribution()
@@ -205,64 +199,7 @@ end
 
 -- Trade acceptance is not completion. Record only the client's success message,
 -- allowing it to arrive just after TRADE_CLOSED. Each snapshot is consumed once.
-function addon:DistributionEvent(event, first, message)
-    if event == "TRADE_SHOW" or event == "TRADE_REQUEST_CANCEL" then
-        self.acceptedTrade, self.closedSupplyTrade = nil, nil; return
-    end
-    if event == "TRADE_PLAYER_ITEM_CHANGED" or event == "TRADE_TARGET_ITEM_CHANGED" then
-        if not self.trade.open or self.closedSupplyTrade then return end
-        self.acceptedTrade = nil; return
-    end
-    if event == "TRADE_ACCEPT_UPDATE" then
-        if not self.trade.open or self.closedSupplyTrade then return end
-        self.acceptedTrade = nil
-        if self:Readable(first) ~= 1 or not self.trade.open then return end
-        local totals = self:TradeOffer()
-        if totals then
-            local key = self.trade.key or self.trade.name
-            -- NPC GUIDs can be unavailable: resolve a unique roster name while
-            -- the trade is still open, so the delivery uses the roster's key.
-            if key == self.trade.name then
-                local match, ambiguous
-                for _, member in ipairs(self:GroupMembers()) do
-                    if member.name == self.trade.name then
-                        if match then ambiguous = true else match = member.key end
-                    end
-                end
-                if match and not ambiguous then key = match end
-            end
-            self.acceptedTrade = {key=key, name=self.trade.name,
-                class=self.trade.class, food=totals.food, water=totals.water, time=now()}
-        end
-    elseif event == "TRADE_CLOSED" then
-        if self.acceptedTrade and not self.closedSupplyTrade then
-            self.acceptedTrade.closed = now()
-            self.closedSupplyTrade, self.acceptedTrade = self.acceptedTrade, nil
-        end
-    elseif event == "UI_INFO_MESSAGE" then
-        message = self:Readable(message)
-        local snapshot = self.closedSupplyTrade or self.acceptedTrade
-        if not snapshot or not ERR_TRADE_COMPLETE or message ~= ERR_TRADE_COMPLETE then return end
-        self.acceptedTrade, self.closedSupplyTrade = nil, nil
-        if snapshot.closed and now() - snapshot.closed > 5 then return end
-        if snapshot.food + snapshot.water > 0 then
-            self:SendMageMessage("trade", "success", {target=snapshot.name, food=snapshot.food, water=snapshot.water})
-            if self.GroupSupplyDelivered then self:GroupSupplyDelivered(snapshot) end
-        end
-        if not self.db.preparation.trackTrades or (snapshot.closed and now() - snapshot.closed > 5) then return end
-        if snapshot.food + snapshot.water == 0 then return end
-        self:PruneDistribution()
-        local deliveredFood, deliveredWater = snapshot.food, snapshot.water
-        local previous = self.distribution[snapshot.key]
-        snapshot.food = snapshot.food + (previous and previous.food or 0)
-        snapshot.water = snapshot.water + (previous and previous.water or 0)
-        snapshot.time, snapshot.closed = self:EpochTime(), nil
-        self.distribution[snapshot.key] = snapshot
-        self:DebugLog("trade completed", string.format("%s: delivered food=%d water=%d", snapshot.name, deliveredFood, deliveredWater))
-        self:RefreshActions()
-        self:RefreshPreparationUI()
-    end
-end
+function addon:DistributionEvent() end
 
 function addon:ResetDistribution()
     self.distribution, self.acceptedTrade, self.closedSupplyTrade = {}, nil, nil
@@ -501,26 +438,7 @@ function addon:RefreshPreparationUI()
             "Your supplies: %d / %d food • %d / %d water\nMana gems: %d carried • %d learned gems missing",
             stock.food, profile.food, stock.water, profile.water, stock.gems, stock.missingGems))
     end
-    if self.settings.distributionText then
-        self:PruneDistribution()
-        local rows, included = {}, {}
-        local function row(member)
-            local entry = self.db.preparation.trackTrades and self.distribution[member.key]
-            local preset = self.db.vending.presets[member.class] or self.db.vending.presets.UNKNOWN
-            local food, water = entry and entry.food or 0, entry and entry.water or 0
-            local state = food >= preset.food and water >= preset.water and "Supplied" or (entry and "Partial" or "Not supplied")
-            rows[#rows + 1] = string.format("%s • %s • %s\nFood %d/%d • Water %d/%d", member.name, member.class or "Unknown", state, food, preset.food, water, preset.water)
-            included[member.key] = true
-        end
-        for _, member in ipairs(self:GroupMembers()) do row(member) end
-        for key, entry in pairs(self.distribution) do
-            if self.db.preparation.trackTrades and not included[key] then
-                row({name=entry.name, class=entry.class or "UNKNOWN", key=key})
-            end
-        end
-        self.settings.distributionText:SetText(#rows > 0 and table.concat(rows, "\n\n") or "No group members or completed supply trades yet.")
-        self.settings.distributionContent:SetSize(500, math.max(300, #rows * 52))
-    end
+
 end
 
 local bindings = {
