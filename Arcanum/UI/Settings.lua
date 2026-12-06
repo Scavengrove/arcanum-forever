@@ -14,7 +14,6 @@ function addon:SettingsChanged()
     self:UpdateReminders()
     self:UpdateActionDisplays()
     self:UpdateIgniteDisplay()
-    if self.trade.open then self:UpdateTradeUI() end
     if self.settings then
         self.settings.status:SetText(InCombatLockdown() and "Saved. Layout and secure button changes apply after combat." or "Settings saved automatically.")
     end
@@ -58,8 +57,8 @@ function addon:CreateSettings()
         tab:SetPoint("TOPRIGHT", -18, -96 - (index - 1) * 38)
         tab:SetText(label or name)
         local icons = {Circle="Spell_Arcane_Arcane04", Flyouts="INV_Misc_Book_09", Display="INV_Misc_Gem_Sapphire_02",
-            Vending="INV_Drink_18", Preparation="INV_Misc_Food_10", Reminders="Spell_Holy_MagicalSentry",
-            Distribution="INV_Misc_Coin_01", Support="INV_Misc_QuestionMark", Messages="INV_Misc_Note_01", Restocking="INV_Misc_Rune_01", Buffs="Spell_Holy_MagicalSentry", Procs="Spell_Shadow_ManaBurn", Curses="Spell_Nature_RemoveCurse"}
+            Preparation="INV_Misc_Food_10", Reminders="Spell_Holy_MagicalSentry",
+            Support="INV_Misc_QuestionMark", Messages="INV_Misc_Note_01", Restocking="INV_Misc_Rune_01", Buffs="Spell_Holy_MagicalSentry", Procs="Spell_Shadow_ManaBurn", Curses="Spell_Nature_RemoveCurse"}
         local icon = tab:CreateTexture(nil, "ARTWORK")
         icon:SetSize(20, 20); icon:SetPoint("LEFT", 4, 0); icon:SetTexture("Interface\\Icons\\" .. icons[name])
         window.tabs[name] = tab
@@ -209,7 +208,7 @@ function addon:CreateSettings()
     check(display, "Show Intellect and Armor time below their buttons", 0, -390, getter("showBuffTimers"), setter("showBuffTimers"))
     check(display, "Show cooldown numbers on spell icons", 0, -424, getter("showCooldownNumbers"), setter("showCooldownNumbers"))
     choice(display, "Mana display color", -466, {{"arcane","Arcane blue"},{"violet","Violet"},{"frost","Frost"},{"gold","Gold"}}, getter("colorTheme"), setter("colorTheme"))
-    local buffs = page("Buffs", 8, "Buffs / Travel")
+    local buffs = page("Buffs", 6, "Buffs / Travel")
     check(buffs, "Choose buff rank for the recipient's level", 0, 0, getter("recipientBuffRanks"), setter("recipientBuffRanks"))
     text(buffs, "Applies to Arcane Intellect, Dampen Magic, and Amplify Magic.\nOutside combat, left-click uses the highest learned rank your target can receive.\nDuring combat, left-click uses the lowest learned rank.\nRight-click still casts your highest learned rank on yourself.\nUnknown target levels use the lowest learned rank.\nGroup buffs keep their normal spell binding.", 0, -48, 530)
     text(buffs, "Hearthstone has its own outer circle button. Left-click it to return home.\nIt has no flyout and shows only while your Hearthstone is carried.\nHide it under Circle; reorder it under Flyouts.", 0, -186, 530)
@@ -227,48 +226,7 @@ function addon:CreateSettings()
         function() return self.db.driveBy.sound end,function(v) self.db.driveBy.sound=v end)
     text(buffs,"Bind Drive-by Intellect in WoW Key Bindings → Arcanum.\nHover a player or unit frame, then press the key. Your target is preserved.\nOutside combat only; always chooses a learned rank for the recipient's level.\nUnknown levels use the lowest rank. Unreadable buffs do not block casting.",0,-446,530)
 
-    local vending = page("Vending", 4)
-    check(vending, "Enable vending trade controls", 0, 0,
-        function() return self.db.vending.enabled end, function(value) self.db.vending.enabled = value end)
-    check(vending, "Give only ranks the recipient can use", 0, -26,
-        function() return self.db.vending.bestRank end, function(value) self.db.vending.bestRank = value end)
-    check(vending, "Collapse while enchanting", 0, -52,
-        function() return self.db.vending.collapseEnchanting end, function(value) self.db.vending.collapseEnchanting = value end)
-    check(vending,"Accept supply requests from group whispers",0,-78,
-        function() return self.db.groupSupplies.whispers end,function(v) self.db.groupSupplies.whispers=v end)
-    local resetVending = CreateFrame("Button", nil, vending, "UIPanelButtonTemplate")
-    resetVending:SetSize(200, 24); resetVending:SetPoint("TOPLEFT", 0, -136)
-    resetVending:SetText("Reset vending position")
-    resetVending:SetScript("OnClick", function() self:ResetTradePosition() end)
-    local supplies = CreateFrame("Button", nil, vending, "UIPanelButtonTemplate")
-    supplies:SetSize(220,24); supplies:SetPoint("TOPLEFT",220,-136); supplies:SetText("Open Group Supplies")
-    supplies:SetScript("OnClick",function() self:OpenGroupSupplies() end)
-    number(vending, "Keep food for yourself (0–120)", 0, -172, 0, 120, false,
-        function() return self.db.vending.reserveFood end, function(value) self.db.vending.reserveFood = value end)
-    number(vending, "Keep water for yourself (0–120)", 0, -206, 0, 120, false,
-        function() return self.db.vending.reserveWater end, function(value) self.db.vending.reserveWater = value end)
-    text(vending, "Default requests (items, 0–120)", 0, -240, 300, "GameFontNormal")
-    text(vending, "Food", 300, -240, 60, "GameFontNormal")
-    text(vending, "Water", 400, -240, 60, "GameFontNormal")
-    local classes = {"WARRIOR","ROGUE","HUNTER","PRIEST","MAGE","WARLOCK","PALADIN","SHAMAN","DRUID","UNKNOWN"}
-    for index, class in ipairs(classes) do
-        local y = -262 - (index - 1) * 20
-        text(vending, class == "UNKNOWN" and "Unknown class" or (class:sub(1,1) .. class:sub(2):lower()), 0, y - 5, 260)
-        for column, kind in ipairs({"food","water"}) do
-            local input=number(vending, nil, 300 + (column - 1) * 100, y, 0, 120, false,
-                function() return self.db.vending.presets[class][kind] end,
-                function(value) self.db.vending.presets[class][kind] = value end)
-            input:SetSize(60,18)
-        end
-    end
-    check(vending,"Coordinate assignments and deliveries with other Arcanum mages",0,-464,
-        function() return self.db.groupSupplies.coordinate end,function(v)
-            self.db.groupSupplies.coordinate=v
-            self:TickSupplyProtocol()
-            self.groupSupplyTradePending=true
-            self:UpdateGroupSupplies()
-        end)
-    local prep = page("Preparation", 5, "Prep")
+    local prep = page("Preparation", 4, "Prep")
     window.preparationInputs = {}
     text(prep,"Prepared covers only your own food, water, and mana gems.",0,0,530)
     window.preparationInputs.food = number(prep, "Personal food target", 0, -34, 0, 5000, false,
@@ -280,11 +238,11 @@ function addon:CreateSettings()
     check(prep, "Show Prepare button", 0, -118,
         function() return self.db.preparation.showPrepare end, function(value) self.db.preparation.showPrepare = value end)
     window.preparationSummary = text(prep, "", 0, -164, 530)
-    text(prep,"Prepare replenishes your own supplies one cast per click.\nGroup requests and trading options are under Vending.\nKey Bindings → Arcanum includes Prepare and Toggle circle.",0,-234,530)
+    text(prep,"Prepare replenishes your own supplies one cast per click.\nKey Bindings → Arcanum includes Prepare and Toggle circle.",0,-234,530)
 
     check(prep, "Show Comprehend popup for eligible bag scrolls", 0, -470,
         function() return self.db.scrolls.enabled end, function(v) self.db.scrolls.enabled = v end)
-    local reminders = page("Reminders", 6)
+    local reminders = page("Reminders", 5)
     local function reminder(key) return function() return self.db.reminders[key] end, function(value) self.db.reminders[key] = value end end
     local function reminderCheck(label, y, key, parent)
         local read, write = reminder(key); check(parent or reminders, label, 0, y, read, write)
@@ -310,21 +268,7 @@ function addon:CreateSettings()
     reminderCheck("Remind when the Ice Barrier shield is missing", -26, "iceBarrierShield", barrierOptions)
     text(reminders, "Missing buffs show an alert below the circle.\nWarnings require readable buff information.", 0, -476, 530)
 
-    local distribution = page("Distribution", 7, "Trades")
-    check(distribution, "Track completed food/water deliveries", 0, 0,
-        function() return self.db.preparation.trackTrades end, function(value) self.db.preparation.trackTrades = value end)
-    number(distribution, "Forget deliveries after (minutes)", 0, -38, 1, 180, false,
-        function() return self.db.preparation.historyMinutes end, function(value) self.db.preparation.historyMinutes = value end)
-    local clear = CreateFrame("Button", nil, distribution, "UIPanelButtonTemplate")
-    clear:SetSize(200, 24); clear:SetPoint("TOPLEFT", 0, -80); clear:SetText("Reset supply history")
-    clear:SetScript("OnClick", function() self:ResetDistribution() end)
-    local scroll = CreateFrame("ScrollFrame", nil, distribution, "UIPanelScrollFrameTemplate")
-    scroll:SetSize(510, 330); scroll:SetPoint("TOPLEFT", 0, -124)
-    local content = CreateFrame("Frame", nil, scroll); content:SetSize(500, 330); scroll:SetScrollChild(content)
-    window.distributionContent = content
-    window.distributionText = text(content, "", 0, 0, 500)
-    text(distribution, "History survives reloads until it expires. Cancelled trades are never counted.", 0, -474, 530)
-    local support = page("Support", 13)
+    local support = page("Support", 11)
     check(support, "Enable troubleshooting log (last 200 entries)", 0, 0, getter("debugLogging"), setter("debugLogging"))
     choice(support, "Copy settings from another mage", -40, function() return self:CharacterOptions() end,
         function() return self.copySource or "" end, function(value) self.copySource = value end)
@@ -350,7 +294,7 @@ function addon:CreateSettings()
     supportLink:SetScript("OnEnterPressed",function(box) box:ClearFocus() end)
     text(support, "Settings and history are separate for each mage. Copying keeps your history.", 0, -474, 530)
 
-    local messages = page("Messages", 9)
+    local messages = page("Messages", 7)
     check(messages, "Enable spell and trade messages", 0, 0,
         function() return self.db.messages.enabled end, function(value) self.db.messages.enabled = value end)
     choice(messages, "Where to send", -38, {{"group","Party / raid (local when solo)"},{"local","Only me"}},
@@ -402,7 +346,7 @@ function addon:CreateSettings()
         if value then print("|cff66bbffArcanum preview:|r " .. value) end
     end)
 
-    local restock = page("Restocking", 10, "Reagents")
+    local restock = page("Restocking", 8, "Reagents")
     check(restock, "Automatically restock at reagent vendors", 0, 0,
         function() return self.db.restock.enabled end, function(value) self.db.restock.enabled = value end)
     text(restock, "Buy only reagents for spells you have learned.\nTargets count items in your bags. Your bags are never rearranged.", 0, -46, 530)
@@ -416,7 +360,7 @@ function addon:CreateSettings()
     number(restock, "Gold to keep", 0, -328, 0, 10000, true,
         function() return self.db.restock.keepGold end, function(value) self.db.restock.keepGold = value end)
     text(restock, "Restocking starts when you open a vendor. Purchases stop at your targets,\nspending limit, gold reserve, available stock, or bag capacity.\nOnly normal gold purchases are used; special currency offers are skipped.\nDisabled by default. Enable above when you want automatic purchases.", 0, -396, 530)
-    local procs = page("Procs", 11)
+    local procs = page("Procs", 9)
     check(procs, "Enable proc alerts (independent of the circle)", 0, 0,
         function() return self.db.procs.enabled end, function(v) self.db.procs.enabled=v end)
     check(procs, "Enable proc sounds", 0, -30,
