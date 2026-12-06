@@ -58,7 +58,7 @@ addon.defaults = {
     restock = {enabled=false, maxGold=5, keepGold=1, targets={[17020]=20, [17031]=10, [17032]=10, [17056]=10}},
     debugLogging = false,
     preparation = {
-        profile = "auto", showPrepare = true, trackTrades = true, historyMinutes = 30,
+        profile = "auto", showPrepare = true, trackTrades = false, historyMinutes = 30,
         profiles = {solo={food=20,water=40}, manual={food=40,water=120}, party={food=40,water=120}, raid={food=100,water=240}},
     },
     groupSupplies = {whispers=true,coordinate=true,collapsed=false,point="CENTER",relativePoint="CENTER",x=300,y=0},
@@ -70,7 +70,7 @@ addon.defaults = {
     },
     categoryEnabled = {},
     vending = {
-        enabled = true,
+        enabled = false,
         collapseEnchanting = true,
         position = {},
         bestRank = true,
@@ -131,7 +131,6 @@ function addon:InitializeSettings()
     self.character, self.db, self.distribution = entry, entry.settings, entry.distribution
     self:MergeDefaults(self.db, self.defaults)
     self:NormalizeSettings()
-    self:PruneDistribution()
 end
 
 function addon:NormalizeSettings()
@@ -208,5 +207,4 @@ function addon:ApplySettings()
     self:UpdateScrollWindow()
     self:RefreshActions()
     self:UpdateMana()
-    if self.trade and self.trade.open then self:UpdateTradeUI() end
 end
