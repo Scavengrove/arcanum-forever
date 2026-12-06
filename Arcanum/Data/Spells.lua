@@ -29,9 +29,9 @@ addon.spells = {
     { category = "mana", ranks = {3552}, item = 5513, self = true },
     { category = "mana", ranks = {10053}, item = 8007, self = true },
     { category = "mana", ranks = {10054}, item = 8008, self = true },
-    { category = "refreshments", ranks = {5504,5505,5506,6127,10138,10139,10140},
+    { category = "water", ranks = {5504,5505,5506,6127,10138,10139,10140},
       items = {5350,2288,2136,3772,8077,8078,8079}, kind = "water", levels = {1,5,15,25,35,45,55}, self = true },
-    { category = "refreshments", ranks = {587,597,990,6129,10144,10145,28612},
+    { category = "food", ranks = {587,597,990,6129,10144,10145,28612},
       items = {5349,1113,1114,1487,8075,8076,22895}, kind = "food", levels = {1,5,15,25,35,45,55}, self = true },
     { category = "defenses", ranks = {12472}, self = true }, -- Cold Snap (Forever/vanilla ID)
     { category = "defenses", ranks = {11958}, self = true }, -- Ice Block (Forever/vanilla ID)
