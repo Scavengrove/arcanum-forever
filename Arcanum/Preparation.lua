@@ -583,7 +583,7 @@ end
 function addon:LayoutPreparationButtons(grouped)
     local showPrepare = self.db.preparation.showPrepare and self.prepareButton:GetText() ~= "Prepared!"
     local showBoth = showPrepare and grouped
-    local y = -56
+    local y = -41
     self.prepareButton:ClearAllPoints()
     self.prepareButton:SetPoint("TOP", self.frame, "CENTER", showBoth and -61 or 0, y)
     self.prepareButton:SetShown(showPrepare)
