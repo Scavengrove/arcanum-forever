@@ -88,12 +88,6 @@ events:SetScript("OnEvent", function(_, event, unit, powerType, third, fourth)
         events:RegisterEvent("BAG_UPDATE_COOLDOWN")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
         events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-        events:RegisterEvent("TRADE_SHOW")
-        events:RegisterEvent("TRADE_CLOSED")
-        events:RegisterEvent("TRADE_PLAYER_ITEM_CHANGED")
-        events:RegisterEvent("TRADE_TARGET_ITEM_CHANGED")
-        events:RegisterEvent("TRADE_ACCEPT_UPDATE")
-        events:RegisterEvent("TRADE_REQUEST_CANCEL")
         events:RegisterEvent("UI_INFO_MESSAGE")
         events:RegisterEvent("UI_ERROR_MESSAGE")
         events:RegisterEvent("GROUP_ROSTER_UPDATE")
@@ -132,18 +126,12 @@ events:SetScript("OnEvent", function(_, event, unit, powerType, third, fourth)
     elseif event == "UNIT_LEVEL" or event == "UNIT_CONNECTION" then
         addon:RefreshActions()
         addon:UpdateReminders()
-    elseif event == "TRADE_ACCEPT_UPDATE" or event == "UI_INFO_MESSAGE" or event == "TRADE_REQUEST_CANCEL" then
-        addon:DistributionEvent(event, unit, powerType)
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_REGEN_DISABLED" or (event == "UNIT_AURA" and unit == "player") then
         if event == "GROUP_ROSTER_UPDATE" then addon:RefreshActions() end
         addon:UpdateReminders()
         addon:UpdateBuffTimers()
         if event == "PLAYER_REGEN_DISABLED" then addon:StopProcTest()
         else addon:UpdateProcDisplay(event == "UNIT_AURA") end
-    elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" or
-        event == "TRADE_PLAYER_ITEM_CHANGED" or event == "TRADE_TARGET_ITEM_CHANGED" then
-        addon:DistributionEvent(event, unit, powerType)
-        addon:VendingEvent(event)
     elseif event == "PLAYER_REGEN_ENABLED" or event == "SPELLS_CHANGED" or
         event == "BAG_UPDATE_DELAYED" or event == "GET_ITEM_INFO_RECEIVED" then
         if event=="BAG_UPDATE_DELAYED" or event=="GET_ITEM_INFO_RECEIVED" then addon.supplyBagRoom=nil end
@@ -155,7 +143,6 @@ events:SetScript("OnEvent", function(_, event, unit, powerType, third, fourth)
         if addon.settingsPending and event == "PLAYER_REGEN_ENABLED" then addon:ApplySettings()
         else addon:RefreshActions() end
         if event == "PLAYER_REGEN_ENABLED" then addon:ConfigureNativeProcSounds(); addon:UpdateIgniteDisplay() end
-        if addon.trade.open then addon:UpdateTradeUI() end
         if event == "BAG_UPDATE_DELAYED" or event == "GET_ITEM_INFO_RECEIVED" then addon:RestockEvent(event) end
     elseif event == "SPELL_UPDATE_COOLDOWN" or event == "BAG_UPDATE_COOLDOWN" then
         addon:UpdateActionDisplays()
