@@ -10,7 +10,6 @@ Config.lua
 Data\Categories.lua
 Data\Spells.lua
 Actions.lua
-Vending.lua
 Preparation.lua
 SupplyCoordination.lua
 GroupSupplies.lua
