@@ -281,6 +281,9 @@ function addon:CreateCircle()
         toggle:SetSize(40, 40)
         toggle.icon = roundedIcon(toggle, category.icon, 40)
         if category.direct then
+            toggle.count = makeText(toggle, "GameFontHighlightSmall", "BOTTOMRIGHT", -2, 1)
+            toggle.badge = makeText(toggle, "GameFontHighlightSmall", "TOPLEFT", 1, -1)
+            toggle.badge:SetTextColor(0.5, 0.9, 1)
             toggle.directCooldown = CreateFrame("Cooldown", nil, toggle, "CooldownFrameTemplate")
             toggle.directCooldown:SetAllPoints(toggle.icon); toggle.directCooldown:EnableMouse(false)
         end
@@ -298,18 +301,13 @@ function addon:CreateCircle()
         -- Preserve the template's secure hover scripts. Category icons open
         -- actual action buttons; only the individual actions show tooltips.
         toggle:HookScript("OnEnter", function()
-            self:HideTooltip()
-            if category.direct and self.db.showTooltips and toggle.directAction then
-                local tip = self:BeginTooltip(toggle, "Hearthstone")
-                tip:SetItemByID(toggle.directAction.id)
-                tip:AddLine(" ")
-                self:TooltipControl("Left-click", "Return home")
-                local home = GetBindLocation and self:Readable(GetBindLocation())
-                if type(home) == "string" then self:TooltipControl("Home", home) end
-                self:FinishTooltip()
+            if self.db.showTooltips and toggle.directAction then
+                self:ActionTooltip(toggle, toggle.directAction)
+            else
+                self:HideTooltip()
             end
         end)
-        if category.direct then toggle:HookScript("OnLeave", function() self:HideTooltip() end) end
+        toggle:HookScript("OnLeave", function() self:HideTooltip() end)
         self.toggles[category.id] = toggle
         local reminder = toggle:CreateTexture(nil, "OVERLAY")
         reminder:SetAllPoints()
